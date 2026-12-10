@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Parafrase Humanizer</title>
+<meta name="claude:search" content="Alat parafrase dan humanizer teks Bahasa Indonesia. Tempel teks, pilih aturan seperti ubah struktur kalimat, aktif-pasif, kurangi koma, hindari kata khas AI, lalu dapatkan hasil parafrase. Ganti kata dengan sinonim memakai kamus bawaan dan kamus tambahan sendiri. Tersedia mode aturan lokal dan mode AI, plus gaya penulisan manusia (variasi panjang kalimat, tanpa frasa template) dan penjaga informasi yang memeriksa angka, nama, sitasi, dan gagasan agar tidak hilang. Mirip paraphraser atau AI humanizer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#faf8f4;--card:#fff;--ink:#1f2328;--mut:#6b7280;--line:#e5e0d6;--acc:#0f766e;--accfg:#fff;--chip:#e6f4f1;--bad:#fde4e2;--badfg:#9b1c1c;--ok:#dcf3e6;--okfg:#14532d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--card:#1e2125;--ink:#ecebe8;--mut:#9aa0a8;--line:#31353b;--acc:#2dd4bf;--accfg:#0b1f1c;--chip:#16322e;--bad:#3b1d1d;--badfg:#fca5a5;--ok:#173326;--okfg:#86efac}}
+:root[data-theme="dark"]{--bg:#15171a;--card:#1e2125;--ink:#ecebe8;--mut:#9aa0a8;--line:#31353b;--acc:#2dd4bf;--accfg:#0b1f1c;--chip:#16322e;--bad:#3b1d1d;--badfg:#fca5a5;--ok:#173326;--okfg:#86efac}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 1.7rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--mut)}
+select{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.rules{display:grid;gap:6px 16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:10px 0 0;font-size:.9rem}
+.rules label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.two{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:16px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+textarea{width:100%;min-height:300px;resize:vertical;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;line-height:1.6}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:6px}
+button{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button.on{background:var(--acc);color:var(--accfg)}
+#log{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--chip);border-radius:99px;padding:2px 10px;font-size:.78rem}
+.chip.bad{background:var(--bad);color:var(--badfg)}.chip.ok{background:var(--ok);color:var(--okfg)}
+#guard{margin-top:14px}#guard h2{font-size:1rem;margin:0 0 6px}#guard .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#guard p{margin:4px 0;font-size:.88rem}
+.note{font-size:.8rem;color:var(--mut);margin-top:18px}
+#swaps{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.syncfg{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:.9rem}
+.syncfg summary{cursor:pointer;font-weight:600}
+.syncfg .cols{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:10px}
+@media(max-width:760px){.syncfg .cols{grid-template-columns:1fr}}
+.syncfg textarea{min-height:0;height:auto;resize:vertical;font-size:.88rem}
+.syncfg .note{margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Parafrase Humanizer</h1>
+<p class="sub">Tempel teks Bahasa Indonesia, pilih aturan parafrase, lalu hasilnya muncul di kolom kanan.</p>
+
+<div class="card">
+  <div class="bar" style="margin:0 0 14px">
+    <span class="seg" id="mode"><button data-m="rule" class="on">Mode Aturan (cepat)</button><button data-m="ai">Mode AI (lebih natural)</button></span>
+  </div>
+  <div class="grid">
+    <label class="f">Intensitas<select id="lvl"><option value="0">Quality (ringan)</option><option value="1" selected>Balanced</option><option value="2">Max (total)</option></select></label>
+    <label class="f">Arah kalimat (aturan 2)<select id="vdir"><option value="a2p" selected>Aktif → pasif</option><option value="both">Dua arah</option><option value="p2a">Pasif → aktif</option></select></label>
+    <label class="f">Tingkat bahasa (Mode AI)<select id="wl"><option>Default</option><option>Sederhana</option><option>SMA</option><option>Universitas</option><option>Akademik/profesional</option></select></label>
+    <label class="f">Nada (Mode AI)<select id="tone"><option>Bebas</option><option>Formal</option><option>Akademik</option><option>Natural/percakapan</option><option>Percaya diri</option><option>Ringkas</option></select></label>
+    <label class="f">Kepadatan sinonim (aturan 11)<select id="sden"><option value="auto" selected>Ikuti intensitas</option><option value="4">Jarang (±1 dari 4 kata)</option><option value="2">Sedang (±1 dari 2 kata)</option><option value="1">Banyak (hampir semua)</option></select></label>
+  </div>
+  <div class="rules" id="rules"></div>
+  <details class="syncfg" id="syncfg">
+    <summary>Pengaturan sinonim: kamus tambahan dan istilah yang dilindungi</summary>
+    <div class="cols">
+      <label class="f">Kamus tambahan (satu kelompok per baris)<textarea id="udict" rows="4" spellcheck="false" placeholder="usaha, perniagaan, bisnis&#10;menggunakan/digunakan, memakai/dipakai&#10;penting > krusial, utama"></textarea></label>
+      <label class="f">Istilah yang tidak boleh diubah (pisahkan dengan koma atau baris baru)<textarea id="uprot" rows="4" spellcheck="false" placeholder="sistem pencatatan, UMKM, rumusan masalah"></textarea></label>
+    </div>
+    <p class="note" id="dinfo"></p>
+    <p class="note" style="margin-top:4px">Format kamus: kata yang sepadan dipisah koma dan bisa saling menggantikan. Tanda &gt; membuat penggantian satu arah (hanya kata di kiri yang diganti). Garis miring memasangkan bentuk lain, misalnya aktif/pasif. Kata yang ada di kamus tambahan menggantikan entri bawaan untuk kata itu. Istilah yang dilindungi tidak disentuh aturan apa pun. Isian ini tersimpan di browser bila diizinkan.</p>
+  </details>
+</div>
+
+<div class="two">
+  <div><div class="hd"><b>Teks asli</b><span id="c1">0 kata</span></div><textarea id="in" placeholder="Tempel teks di sini..."></textarea></div>
+  <div><div class="hd"><b>Hasil parafrase</b><span id="c2">0 kata</span></div><textarea id="out" placeholder="Hasil muncul di sini..."></textarea></div>
+</div>
+<div class="bar">
+  <button class="p" id="go">Parafrase</button>
+  <button id="cp">Salin hasil</button>
+  <button id="ex">Contoh teks</button>
+  <button id="cl">Bersihkan</button>
+  <span id="st" class="note" style="margin:0"></span>
+</div>
+<div id="log"></div>
+<div id="swaps"></div>
+<div id="guard" class="card" hidden></div>
+<p class="note">Mode Aturan berjalan di browser tanpa AI dan hanya mengenali pola kalimat yang umum, jadi baca ulang hasilnya terutama nama orang, istilah teknis, dan kutipan. Isi dalam tanda kurung dan tanda kutip dibiarkan utuh. Sinonim diambil dari kamus bawaan yang terbatas dan tidak membaca konteks, jadi periksa lagi apakah kata penggantinya masih pas. Alat ini membantu memperbaiki gaya penulisan dan tidak menjamin lolos pemeriksa plagiarisme atau pendeteksi AI. Tetap cantumkan sumber yang kamu rujuk.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const RULES=[
+ [1,"Ubah struktur: pindahkan keterangan di akhir ke awal kalimat","Ubah struktur kalimat asli: ganti urutan informasi atau cara penyampaian, misalnya keterangan di akhir dipindah ke awal."],
+ [2,"Ubah kalimat aktif ke pasif (dan sebaliknya)","Ubah kalimat aktif menjadi pasif dan sebaliknya. Contoh: 'Pemilik usaha melakukan pencatatan setiap hari' menjadi 'Pencatatan dilakukan oleh pemilik usaha setiap hari'."],
+ [3,"Pindahkan keterangan awal ke tengah atau akhir","Ubah pola susunan kalimat: pindahkan keterangan di awal ke tengah atau akhir kalimat, dan sebaliknya. Hasil harus tetap nyambung."],
+ [4,"Hindari pengulangan kata dalam satu paragraf","Jangan terlalu sering memakai kata yang sama dalam satu paragraf, pakai sinonim yang pas."],
+ [5,"Hindari kata kesukaan AI (Namun, Selanjutnya, Oleh karena itu, ...)","Hindari kata khas AI: Namun, Selanjutnya, Oleh karena itu, Dalam hal ini, Dengan demikian."],
+ [6,"Hapus pemborosan kata","Hapus kata atau kalimat yang tidak menambah informasi dan hindari pengulangan penjelasan."],
+ [7,"Kurangi koma, gabung dengan serta/hingga/maupun/dan","Kurangi tanda koma. Hindari klausa terpisah dan ubah jadi satu kalimat mengalir dengan kata penghubung dan, serta, maupun, hingga. Contoh: 'Efisiensi pelayanan, ketepatan pencatatan, dan pengurangan kesalahan transaksi' menjadi 'Efisiensi pelayanan serta ketepatan pencatatan hingga pengurangan kesalahan transaksi'."],
+
+ [9,"Kunci informasi: angka, nama, sitasi, istilah, dan kutipan tidak boleh hilang","Semua informasi wajib tetap ada: setiap angka, persentase, tahun, nama orang atau lembaga, sitasi (Nama, tahun), istilah teknis, singkatan, dan kutipan harus muncul di hasil. Jangan meringkas, jangan menghapus poin, dan setiap gagasan di teks asli harus tetap tersampaikan."],
+ [8,"Ganti kata awal baku dengan padanannya","Ganti kata awal: Berdasarkan hasil penelitian -> Dari temuan penelitian ini; Menurut pendapat -> Sebagaimana dijelaskan oleh; Selain itu -> Di samping hal tersebut; Hal ini menunjukkan bahwa -> Temuan tersebut mengindikasikan bahwa; Dalam penelitian ini -> Pada studi yang dilakukan; Memiliki pengaruh terhadap -> Berpengaruh pada; Bertujuan untuk mengetahui -> Dilakukan untuk mengidentifikasi; Hasil penelitian menunjukkan -> Temuan studi memperlihatkan; Berdasarkan uraian di atas -> Merujuk pada penjelasan sebelumnya; Sangat penting untuk -> Memegang peranan penting dalam."],
+ [10,"Gaya penulisan manusia: variasikan panjang dan awal kalimat, buang frasa template","Tulis seperti manusia: campur kalimat pendek dan panjang, variasikan awal kalimat, jangan seragamkan struktur setiap paragraf, hindari frasa template (merupakan salah satu, memainkan peran penting, di era digital saat ini, tidak dapat dipungkiri, seiring dengan perkembangan), hindari pola tiga serangkai yang dipaksakan, klaim berlebihan, dan kata hiperbolis. Pakai kata kerja konkret. Tetap baku dan santun sesuai ragam makalah ilmiah."],
+ [11,"Ganti kata dengan sinonim (kamus bawaan + kamus tambahan)","Ganti sebagian kata dengan sinonim yang sepadan dan wajar dalam konteksnya, misalnya 'menggunakan' menjadi 'memakai', 'penting' menjadi 'krusial', 'kualitas' menjadi 'mutu'. Pilih padanan yang tidak mengubah makna dan tidak lebih informal, serta cocok dengan kata di sekitarnya (bentuk kata kerja dan imbuhan harus tetap benar). Jangan mengganti istilah teknis, nama, singkatan, angka, dan istilah baku penelitian seperti rumusan masalah atau metode penelitian."]
+];RULES.sort((a,b)=>a[0]-b[0]);
+const rbox=$('#rules');
+RULES.forEach(([n,l])=>{const e=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=true;c.dataset.r=n;e.append(c,document.createTextNode(n+'. '+l));rbox.append(e)});
+const on=n=>rbox.querySelector('[data-r="'+n+'"]').checked;
+
+/* ---------- penjaga informasi ---------- */
+const STOP=new Set('yang dan di ke dari pada dalam untuk dengan ini itu atau juga akan telah sudah oleh sebagai bahwa adalah tidak dapat lebih karena agar serta maupun hingga para secara bagi tersebut setiap antara sangat masih belum harus bisa ada namun selain selanjutnya demikian hal merupakan'.split(' '));
+function facts(t){const f=new Set(),add=a=>(a||[]).forEach(x=>{x=x.trim().replace(/[.,]$/,'');if(x)f.add(x)});
+ add(t.match(/\d+(?:[.,]\d+)*\s?%?/g));
+ add(t.match(/"[^"]*"|“[^”]*”|\([^)]*\)/g));
+ add(t.match(/\b[A-Z]{2,}[A-Za-z0-9]*\b/g));
+ t.split(/(?<=[.!?])\s+/).forEach(x=>add(x.match(/(?<=\s)[A-Z][a-z]+(?:\s[A-Z][a-z]+)*/g)));
+ return[...f]}
+const stem=w=>w.replace(/^(meng|meny|mem|men|me|peng|pen|pem|pe|di|ber|ter|ke)/,'').replace(/(kan|an|i|nya)$/,'');
+function keyw(t){return[...new Set((t.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!STOP.has(w)))]}
+function kept(w,out,ow){if(out.includes(w))return true;const al=synAlts(w);if(al.some(a=>out.includes(a)))return true;
+ const pv=A2P[w]||P2A[w];if(pv&&(out.includes(pv)||synAlts(pv).some(a=>out.includes(a))))return true;
+ const k=stem(w);return k.length>=4&&ow.some(o=>stem(o)===k)}
+function audit(src,out){const lo=out.toLowerCase(),ow=lo.match(/[a-z]+/g)||[];
+ const F=facts(src),fm=F.filter(x=>!lo.includes(x.toLowerCase()));
+ const K=keyw(src),km=K.filter(w=>!kept(w,lo,ow));
+ return{F,fm,K,km,p1:src.split(/\n+/).filter(x=>x.trim()).length,p2:out.split(/\n+/).filter(x=>x.trim()).length,w1:words(src),w2:words(out)}}
+function showAudit(a){const g=$('#guard');g.hidden=false;g.textContent='';
+ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+ const fk=a.F.length-a.fm.length,kk=a.K.length-a.km.length,kp=a.K.length?Math.round(kk/a.K.length*100):100;
+ g.append(el('h2','',a.fm.length?'Penjaga informasi: ada yang perlu dicek':'Penjaga informasi: semua data penting terjaga'));
+ const r=el('div','row');
+ r.append(el('span','chip '+(a.fm.length?'bad':'ok'),'Data kunci '+fk+'/'+a.F.length),el('span','chip '+(kp>=85?'ok':'bad'),'Gagasan terjaga '+kp+'%'),el('span','chip '+(a.p1===a.p2?'ok':'bad'),'Paragraf '+a.p1+' → '+a.p2),el('span','chip '+(a.w2>=a.w1*.8?'ok':'bad'),'Panjang '+a.w1+' → '+a.w2+' kata'));g.append(r);
+ if(a.fm.length){g.append(el('p','','Data kunci yang tidak ditemukan di hasil (angka, nama, sitasi, istilah, kutipan):'));const m=el('div','row');a.fm.forEach(x=>m.append(el('span','chip bad',x)));g.append(m)}
+ if(a.km.length){g.append(el('p','','Kata isi yang tidak muncul dan tidak ada padanannya. Pastikan gagasannya masih ada:'));const m=el('div','row');a.km.slice(0,30).forEach(x=>m.append(el('span','chip',x)));g.append(m)}
+ if(a.w2<a.w1*.8)g.append(el('p','','Hasil lebih pendek lebih dari 20% dari teks asli. Periksa apakah ada poin yang terhapus.'))}
+
+/* ---------- gaya penulisan manusia ---------- */
+function hs(t){const S=t.split(/(?<=[.!?])\s+/).filter(x=>x.trim()),L=S.map(x=>words(x)),n=L.length||1,m=L.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(L.reduce((a,b)=>a+(b-m)**2,0)/n),st=S.map(x=>x.split(/\s+/).slice(0,2).join(' ').toLowerCase());
+ return{cv:m?sd/m:0,rep:st.filter((x,i)=>i&&x===st[i-1]).length,ai:(t.match(/\b(namun|selanjutnya|oleh karena itu|dengan demikian|dalam hal ini|merupakan salah satu|tidak dapat dipungkiri|memainkan peran|di era digital|seiring dengan perkembangan)\b/gi)||[]).length}}
+function showHuman(a,b){const g=$('#guard'),x=hs(a),y=hs(b),lv=c=>c>=.45?'tinggi':c>=.3?'sedang':'rendah';
+ const h=document.createElement('h2');h.textContent='Gaya penulisan manusia';h.style.marginTop='12px';
+ const r=document.createElement('div');r.className='row';
+ [['Variasi panjang kalimat '+lv(x.cv)+' → '+lv(y.cv),y.cv>=.3],['Frasa khas AI '+x.ai+' → '+y.ai,y.ai===0],['Awal kalimat berulang '+x.rep+' → '+y.rep,y.rep===0]].forEach(([t,ok])=>{const c=document.createElement('span');c.className='chip '+(ok?'ok':'bad');c.textContent=t;r.append(c)});
+ g.append(h,r);
+ if(y.cv<.3){const p=document.createElement('p');p.textContent='Panjang kalimat masih seragam. Tulisan manusia biasanya mencampur kalimat pendek dan panjang, jadi pertimbangkan memecah atau menggabungkan beberapa kalimat secara manual.';g.append(p)}}
+const HUM=[[/\bmerupakan salah satu\b/gi,['termasuk salah satu','menjadi salah satu']],[/\bmemainkan peran (?:yang )?penting\b/gi,['berperan besar']],[/\bdi era digital (?:saat ini|sekarang ini)\b/gi,['di masa digital sekarang']],[/\btidak dapat dipungkiri bahwa /gi,['']],[/\bseiring dengan perkembangan\b/gi,['dengan berkembangnya']],[/\bberbagai macam\b/gi,['beragam']],[/\bdalam upaya\b/gi,['untuk']],[/\bhal tersebut\b/gi,['kondisi itu','hal itu']],[/\bhal ini\b/gi,['kondisi ini','keadaan ini']]];
+function human(ss){const out=[];ss.forEach(s=>{
+ const m=s.split(' ').length>28&&/^(.{40,}?)\s(sehingga|karena)\s(.{20,}?)([.!?]+)$/.exec(s);
+ if(m&&gate('h')){hit('Kalimat panjang dipecah');out.push(m[1].replace(/,$/,'')+'.',(m[2]=='sehingga'?'Akibatnya, ':'Hal itu terjadi karena ')+m[3]+m[4]);return}
+ out.push(s)});return out}
+
+/* ---------- mesin aturan ---------- */
+const OP=[
+ [8,/\bberdasarkan hasil penelitian/gi,['dari temuan penelitian ini']],
+ [8,/\bmenurut pendapat/gi,['sebagaimana dijelaskan oleh']],
+ [5,/\boleh karena itu,?/gi,['atas dasar tersebut','maka dari itu']],
+ [8,/\bselain itu,?/gi,['di samping hal tersebut']],
+ [5,/\bdengan demikian,?/gi,['maka dari itu','dapat disimpulkan bahwa']],
+ [8,/\bhal ini menunjukkan bahwa/gi,['temuan tersebut mengindikasikan bahwa']],
+ [8,/\bdalam penelitian ini,?/gi,['pada studi yang dilakukan']],
+ [8,/\bmemiliki pengaruh terhadap/gi,['berpengaruh pada']],
+ [8,/\bbertujuan untuk mengetahui/gi,['dilakukan untuk mengidentifikasi']],
+ [8,/\bhasil penelitian menunjukkan/gi,['temuan studi memperlihatkan']],
+ [8,/\bberdasarkan uraian di atas,?/gi,['merujuk pada penjelasan sebelumnya']],
+ [8,/\bsangat penting untuk/gi,['memegang peranan penting dalam']],
+ [5,/\bnamun,?/gi,['meski begitu','akan tetapi']],
+ [5,/\bselanjutnya,?/gi,['setelah itu']],
+ [5,/\bdalam hal ini,?/gi,['pada konteks ini']]
+];
+const FIL=[[/\badalah merupakan\b/gi,'adalah'],[/\bdalam rangka untuk\b/gi,'untuk'],[/\bagar supaya\b/gi,'agar'],[/\bdemi untuk\b/gi,'demi'],[/\buntuk dapat\b/gi,'untuk'],[/\b(?:pada dasarnya|sebenarnya|sesungguhnya|tentunya|dapat dikatakan bahwa|bisa dikatakan bahwa|perlu diketahui bahwa|perlu dicatat bahwa|dengan kata lain),? /gi,''],[/\bsangat /gi,'']];
+const VB=[['melakukan','dilakukan'],['menggunakan','digunakan'],['membuat','dibuat'],['menentukan','ditentukan'],['memengaruhi','dipengaruhi'],['mengukur','diukur'],['menganalisis','dianalisis'],['mencatat','dicatat'],['mengumpulkan','dikumpulkan'],['menjelaskan','dijelaskan'],['menerapkan','diterapkan'],['mengelola','dikelola'],['meningkatkan','ditingkatkan'],['menghasilkan','dihasilkan'],['memberikan','diberikan'],['mengembangkan','dikembangkan'],['memanfaatkan','dimanfaatkan'],['menyusun','disusun'],['mengidentifikasi','diidentifikasi'],['mengevaluasi','dievaluasi'],['membandingkan','dibandingkan'],['mempelajari','dipelajari'],['menyampaikan','disampaikan'],['menyelesaikan','diselesaikan'],['memeriksa','diperiksa'],['mengajukan','diajukan'],['melaksanakan','dilaksanakan'],['merancang','dirancang'],['menjalankan','dijalankan'],['menyimpan','disimpan'],['menulis','ditulis'],['membaca','dibaca'],['meneliti','diteliti'],['mewawancarai','diwawancarai'],['mengamati','diamati'],['menyebarkan','disebarkan'],['mengolah','diolah'],['menguji','diuji'],['mengambil','diambil'],['memilih','dipilih'],['menetapkan','ditetapkan'],['menyediakan','disediakan'],['menawarkan','ditawarkan'],['menerima','diterima'],['mengirim','dikirim'],['menjual','dijual'],['membeli','dibeli'],['mengajarkan','diajarkan'],['mendapatkan','didapatkan'],['memperoleh','diperoleh'],['menjaga','dijaga'],['mengawasi','diawasi'],['mengikuti','diikuti'],['mendukung','didukung'],['mengatur','diatur'],['menghitung','dihitung'],['membahas','dibahas'],['mengkaji','dikaji'],['menelaah','ditelaah'],['menyajikan','disajikan'],['menguraikan','diuraikan'],['merumuskan','dirumuskan'],['mengolah','diolah'],['menyebutkan','disebutkan'],['menggambarkan','digambarkan'],['mendeskripsikan','dideskripsikan'],['menafsirkan','ditafsirkan'],['mengonfirmasi','dikonfirmasi']];
+const PRON=/^(saya|aku|kami|kita|kamu|anda|mereka|engkau)$/i,SUBJ1=/^(peneliti|penulis|responden|mahasiswa|guru|siswa|pemerintah|perusahaan|masyarakat|pengguna|pemilik|karyawan|pelanggan|informan|sekolah|organisasi|dosen|petugas|manajemen|instansi)$/i,VDIR=()=>$('#vdir').value;
+const VTXT={a2p:'Ubah kalimat aktif menjadi pasif. Contoh: "Pemilik usaha melakukan pencatatan setiap hari" menjadi "Pencatatan dilakukan oleh pemilik usaha setiap hari". Untuk subjek kata ganti (saya, kami, kita, mereka) pakai pasif kata ganti: "Kami menganalisis data" menjadi "Data kami analisis". Biarkan kalimat yang sudah pasif dan kalimat yang tidak bisa dipasifkan (misalnya memiliki, menjadi, terdiri).',p2a:'Ubah kalimat pasif menjadi aktif. Contoh: "Pencatatan dilakukan oleh pemilik usaha" menjadi "Pemilik usaha melakukan pencatatan". Biarkan kalimat yang sudah aktif.'};
+const A2P=Object.fromEntries(VB),P2A=Object.fromEntries(VB.map(v=>[v[1],v[0]]));
+const AUX='(?:(telah|sudah|akan|sedang|harus|dapat)\\s+)?';
+const RA=new RegExp('^(.+?)\\s+'+AUX+'('+VB.map(v=>v[0]).join('|')+')\\s+(.+)$','i');
+const RP=new RegExp('^(.+?)\\s+'+AUX+'('+VB.map(v=>v[1]).join('|')+')\\s+oleh\\s+(.+)$','i');
+const TAIL=/\s(?:setiap|secara|dengan|pada|di|untuk|agar|sehingga|karena|guna|demi|dalam|sejak|selama|bagi|terhadap)\s/;
+/* ---------- kamus sinonim ---------- */
+/* Format: "a, b, c" = saling menggantikan. "a > b, c" = hanya a yang diganti. "x/y" = bentuk sejajar (aktif/pasif/kata benda), "-" = tidak ada. */
+const SYN_RAW=`
+# kata kerja (bentuk aktif/pasif dipasangkan dengan garis miring)
+menggunakan/digunakan/penggunaan, memakai/dipakai/pemakaian, memanfaatkan/dimanfaatkan/pemanfaatan
+melakukan/dilakukan, melaksanakan/dilaksanakan
+menganalisis/dianalisis, mengkaji/dikaji, menelaah/ditelaah, meneliti/diteliti
+mengumpulkan/dikumpulkan/pengumpulan, menghimpun/dihimpun/penghimpunan
+menjelaskan/dijelaskan/penjelasan, menguraikan/diuraikan/uraian, memaparkan/dipaparkan/paparan
+menggambarkan/digambarkan, mendeskripsikan/dideskripsikan
+menafsirkan/ditafsirkan, menginterpretasikan/diinterpretasikan
+menunjukkan/ditunjukkan > memperlihatkan/diperlihatkan, mengindikasikan/diindikasikan
+menyatakan, mengemukakan, mengungkapkan
+dikemukakan, diungkapkan
+menyebabkan/disebabkan, mengakibatkan/diakibatkan, menimbulkan/ditimbulkan
+membutuhkan/dibutuhkan/kebutuhan, memerlukan/diperlukan/keperluan
+memperoleh/diperoleh, mendapatkan/didapatkan, mendapat/didapat
+mendukung/didukung, menunjang/ditunjang
+mengatasi/diatasi, menanggulangi/ditanggulangi
+mencegah/dicegah, menghindari/dihindari
+mengurangi/-/pengurangan, menurunkan/-/penurunan
+mengawasi/diawasi, memantau/dipantau
+menjaga/dijaga, memelihara/dipelihara
+mengembangkan/dikembangkan, membangun/dibangun
+membahas/dibahas, mengulas/diulas
+menekankan/ditekankan, menegaskan/ditegaskan
+menyarankan/disarankan, merekomendasikan/direkomendasikan, menganjurkan/dianjurkan
+memprediksi/diprediksi, memperkirakan/diperkirakan, meramalkan/diramalkan
+memperhatikan/diperhatikan, mencermati/dicermati
+merumuskan/dirumuskan, memformulasikan/diformulasikan
+mengamati/diamati, mengobservasi/diobservasi
+mengevaluasi/dievaluasi > menilai/dinilai
+mencatat/dicatat/pencatatan, mendokumentasikan/didokumentasikan/pendokumentasian
+menentukan/ditentukan, menetapkan/ditetapkan
+merancang/dirancang, mendesain/didesain
+mencakup, meliputi
+melibatkan/dilibatkan, mengikutsertakan/diikutsertakan
+memulai, mengawali
+mempermudah/dipermudah, memudahkan/dimudahkan
+menyebarkan/disebarkan, membagikan/dibagikan
+memiliki, mempunyai
+# sifat dan keterangan
+penting, krusial, esensial, vital
+utama > pokok
+rapi, tertib, teratur
+terbaru, mutakhir
+berbagai, beragam, sejumlah
+berbagai macam > beragam
+terutama, khususnya
+kurangnya, minimnya, terbatasnya
+# kata benda umum
+penelitian, studi, kajian
+manfaat, kegunaan
+kualitas, mutu
+layanan, pelayanan
+kegiatan, aktivitas
+pengaruh, dampak
+kinerja, performa
+usaha, bisnis
+pelanggan, konsumen
+pengguna, pemakai
+siswa, murid, peserta didik
+guru, pendidik
+masalah, persoalan
+permasalahan, persoalan
+kendala, hambatan, rintangan
+kesalahan, kekeliruan
+keterampilan, kecakapan
+kondisi, keadaan
+keunggulan > kelebihan
+kelemahan > kekurangan
+# frasa dan kata penghubung
+sebagian besar, mayoritas
+pada umumnya, secara umum, umumnya
+berkaitan dengan, terkait dengan, berhubungan dengan
+sejalan dengan, selaras dengan, sesuai dengan
+mengacu pada, merujuk pada
+yaitu, yakni
+antara lain, di antaranya
+meskipun, walaupun, kendatipun
+jika, apabila, bila
+setelah, sesudah
+mengenai, tentang
+ketika > saat, sewaktu
+sedangkan > sementara
+`;
+/* istilah baku penelitian dan nama variabel yang lazim: tidak pernah diganti sinonim */
+const FIXED=['rumusan masalah','latar belakang masalah','batasan masalah','identifikasi masalah','pemecahan masalah','tujuan penelitian','manfaat penelitian','metode penelitian','objek penelitian','subjek penelitian','desain penelitian','jenis penelitian','penelitian terdahulu','penelitian kualitatif','penelitian kuantitatif','penelitian deskriptif','studi kasus','studi pustaka','studi literatur','kajian pustaka','kajian teori','kualitas pelayanan','kualitas layanan','kualitas produk','kualitas hidup','kinerja keuangan','kinerja karyawan','kepuasan pelanggan','kepuasan konsumen','loyalitas pelanggan','pengaruh langsung','pengaruh tidak langsung'];
+const FIXEDSET=new Set(FIXED);
+const SDEN={auto:'Banyaknya penggantian mengikuti intensitas.','4':'Ganti sekitar seperempat kata yang bisa diganti.','2':'Ganti sekitar separuh kata yang bisa diganti.','1':'Ganti hampir semua kata yang bisa diganti.'};
+function parseDict(raw){
+ const D=Object.create(null),put=(k,v)=>{if(!k||!v||k==='-'||v==='-'||k===v)return;const a=D[k]||(D[k]=[]);if(!a.includes(v))a.push(v)};
+ const mem=s=>s.split(',').map(x=>x.trim().toLowerCase().replace(/\s+/g,' ').split('/').map(f=>f.trim())).filter(m=>m[0]);
+ raw.split('\n').forEach(line=>{
+  line=line.replace(/#.*$/,'').trim();if(!line)return;
+  const one=line.includes('>'),p=line.split('>'),L=mem(p[0]),R=one?mem(p[1]||''):L;
+  L.forEach((a,i)=>R.forEach((b,j)=>{if(!one&&i===j)return;a.forEach((f,x)=>put(f,b[x]))}))});
+ return D}
+const SYN_BASE=parseDict(SYN_RAW);
+let SYN=SYN_BASE,SYNRE=null,PROT=[];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const readList=s=>s.split(/[,\n]/).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>/[A-Za-z]/.test(x));
+function synAlts(w){const a=SYN[w];if(a)return a;if(/.{4,}nya$/.test(w)){const b=SYN[w.slice(0,-3)];if(b)return b.map(x=>x+'nya')}return[]}
+/* baca pengaturan pengguna, lalu bangun kamus aktif, pola istilah dilindungi, dan pola pemindai kata */
+function prep(){
+ SYN=Object.assign(Object.create(null),SYN_BASE,parseDict($('#udict').value));
+ PROT=readList($('#uprot').value).sort((a,b)=>b.length-a.length).map(x=>new RegExp('(?<![A-Za-z])'+esc(x).replace(/ /g,'\\s+')+'(?![A-Za-z])','gi'));
+ const ph=[...FIXED,...Object.keys(SYN).filter(k=>k.includes(' '))].sort((a,b)=>b.length-a.length);
+ SYNRE=new RegExp('(?<![A-Za-z-])(?:'+ph.map(x=>esc(x).replace(/ /g,'\\s+')).join('|')+')(?![A-Za-z])|[A-Za-z]+(?:-[A-Za-z]+)*','gi')}
+/* pemindai: panggil decide(kunciKamus, daftarPengganti) untuk tiap kata yang boleh diganti; kembalikan teks baru */
+function synPass(txt,decide){
+ return txt.replace(SYNRE,(m,off)=>{
+  const k=m.toLowerCase().replace(/\s+/g,' ');
+  if(m.length<3||FIXEDSET.has(k)||/[A-Z]/.test(m.slice(1)))return m;
+  const up=m[0]!==m[0].toLowerCase();
+  if(up&&!(off===0||/[.!?]\s+$/.test(txt.slice(Math.max(0,off-3),off))))return m;
+  let base=k,suf='',red=false;
+  if(k.includes('-')){const p=k.split('-');if(p.length!==2||p[0]!==p[1])return m;base=p[0];red=true}
+  let al=SYN[base];
+  if(!al&&/.{4,}nya$/.test(base)&&SYN[base.slice(0,-3)]){suf='nya';base=base.slice(0,-3);al=SYN[base]}
+  if(red&&al)al=al.filter(a=>!/\s/.test(a));
+  if(!al||!al.length)return m;
+  const r=decide(base,al);
+  if(!r)return m;
+  const v=(red?r+'-'+r:r)+suf;
+  return up?cap(v):v})}
+const sgate=()=>(cnt.s=(cnt.s||0)+1,(cnt.s-1)%sstep===0);
+/* tiap kemunculan berikutnya dari kata yang sama memakai pengganti berbeda; setelah semua pengganti terpakai, kata asli muncul lagi agar tidak sekadar ganti nama */
+function synSentence(s,pend){return synPass(s,(b,al)=>{if(!sgate())return null;const k=rot.w[b]=(rot.w[b]||0)+1,i=(k-1)%(al.length+1);if(i===al.length)return null;const v=al[i];pend.push([b,v]);return v})}
+/* aturan 4: kata yang muncul berulang dalam satu paragraf diganti mulai kemunculan kedua; kata yang sudah disentuh aturan 11 dilewati supaya tidak saling membalik */
+function synRepeat(r,lv,touched){const th=lv==2?2:3,n={},seen={};
+ synPass(r,b=>(touched.has(b)||(n[b]=(n[b]||0)+1),null));
+ return synPass(r,(b,al)=>{if(touched.has(b)||!(n[b]>=th))return null;const k=seen[b]=(seen[b]||0)+1;if(k===1)return null;const v=al[(k-2)%al.length];swaps.push([b,v]);hit('Pengulangan kata');return v})}
+const ABBR=['dkk.','dll.','dsb.','dst.','Dr.','Prof.','No.','hlm.','mis.','Ir.','S.Pd.','S.E.','M.Pd.','M.M.'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const low=s=>/^[A-Z]{2}/.test(s)?s:s.charAt(0).toLowerCase()+s.slice(1);
+const hasName=s=>/\s[A-Z]/.test(s);
+let log,step,cnt,rot,swaps=[],sstep=1;
+const hit=k=>log[k]=(log[k]||0)+1;
+const gate=k=>(cnt[k]=(cnt[k]||0)+1,(cnt[k]-1)%step===0);
+function mask(t,st){ABBR.forEach(a=>t=t.split(a).join(a.replace(/\./g,'\u0001')));
+ const hold=m=>(st.push(m),'\u0002'+(st.length-1)+'\u0003');
+ t=t.replace(/\([^)]*\)|"[^"]*"|“[^”]*”/g,hold);
+ PROT.forEach(re=>{t=t.replace(re,hold)});return t}
+function unmask(t,st){return t.replace(/\u0002(\d+)\u0003/g,(_,i)=>st[i]).replace(/\u0001/g,'.')}
+function splitTail(r){const m=TAIL.exec(' '+r);if(!m||m.index<1)return[r,''];const i=m.index-1;return[r.slice(0,i).trim(),r.slice(i).trim()]}
+function voice(s){
+ let m=RP.exec(s);
+ if(m&&on(2)&&VDIR()!=='a2p'){const[ag,tl]=splitTail(m[4]);if(ag&&!/^yang\b/i.test(ag)&&m[1].split(' ').length>1&&(VDIR()==='p2a'||gate('v'))){hit('Pasif → aktif');return cap(ag)+' '+(m[2]?m[2]+' ':'')+P2A[m[3].toLowerCase()]+' '+low(m[1])+(tl?' '+tl:'')}}
+ m=RA.exec(s);
+ if(m&&on(2)&&VDIR()!=='p2a'){const sub=m[1],w=sub.split(' '),pr=PRON.test(sub);
+  if((w.length>=2||pr||SUBJ1.test(sub))&&w.length<=6&&!hasName(sub)&&!/^(di|pada|dalam|karena|jika|ketika|untuk|dengan|dari|sebagaimana|temuan)\b/i.test(sub)&&!/^(bahwa|hal)\b/i.test(m[4])&&!/[,\u0002]/.test(sub)&&(VDIR()==='a2p'||gate('v'))){
+   const[ob,tl]=splitTail(m[4]);if(ob){hit('Aktif → pasif');const dv=A2P[m[3].toLowerCase()];
+    if(pr)return cap(ob)+' '+(m[2]?m[2]+' ':'')+sub.toLowerCase()+' '+dv.slice(2)+(tl?' '+tl:'');
+    return cap(ob)+' '+(m[2]?m[2]+' ':'')+dv+' oleh '+low(sub)+(tl?' '+tl:'')}}}
+ return s}
+function reorder(s){
+ let m=/^(Dalam|Pada|Di|Untuk|Selama|Sejak|Ketika|Saat|Apabila|Jika|Karena|Meskipun|Walaupun|Setelah|Sebelum|Dengan|Dari|Sebagaimana)\s([^,\u0002\u0003]{4,90}),\s(.+)$/.exec(s);
+ if(m&&on(3)&&m[3].split(' ').length>=3&&!/^(maka|sehingga|tetapi|dan|namun)\b/i.test(m[3])&&gate('r')){hit('Keterangan awal → akhir');return cap(m[3])+' '+low(m[1]+' '+m[2])}
+ m=/^(.+?)\s+(setiap (?:hari|minggu|bulan|tahun|saat|waktu)|secara (?:rutin|berkala|langsung|konsisten|berkelanjutan|aktif))$/i.exec(s);
+ if(m&&on(1)&&m[1].split(' ').length>=3&&!/[,\u0002]/.test(m[1])&&gate('f')){hit('Keterangan akhir → awal');return cap(m[2])+' '+low(m[1])}
+ return s}
+function commas(s){
+ let o=s;
+ s=s.replace(/,\s+([^,;:.]{2,35}),?\s+(?:dan|serta)\s+/g,' serta $1 hingga ');
+ s=s.replace(/,\s+(yang|sehingga|karena|sedangkan|sementara|tetapi|namun|dan|serta|atau|agar|supaya|yaitu|yakni)\s/g,' $1 ');
+ const m=/^([^,\u0002\u0003]{3,40}),\s(?=[a-zA-Z\u0002])/.exec(s);
+ if(m&&m[1].split(' ').length<=4)s=s.replace(/^([^,\u0002\u0003]{3,40}),\s/,'$1 ');
+ if(s!==o)hit('Koma dikurangi');return s}
+function para(p,lv){
+ const st=[],touched=new Set();let t=mask(p,st);
+ let ss=t.split(/(?<=[.!?])\s+(?=[A-Z\u0002"“(])/).map(x=>x.trim()).filter(Boolean);
+ ss=ss.map(s0=>{let s=s0;
+  let end=(s.match(/[.!?]+$/)||['.'])[0];s=s.replace(/[.!?]+$/,'');
+  OP.forEach(([r,re,arr])=>{if(on(r))s=s.replace(re,x=>{hit(r==5?'Kata khas AI':'Kata awal');const v=arr[rot.n++%arr.length];return x[0]===x[0].toUpperCase()?cap(v):v})});
+  if(on(10))HUM.forEach(([re,arr])=>{s=s.replace(re,x=>{hit('Frasa template');const v=arr[rot.n++%arr.length];return v&&x[0]===x[0].toUpperCase()?cap(v):v})});
+  if(on(6))FIL.forEach(([re,v],i)=>{if(i===FIL.length-1&&on(9))return;const b=s;s=s.replace(re,v);if(b!==s)hit('Kata mubazir')});
+  s=voice(s);
+  const b=s;s=reorder(s);
+  if(on(7))s=commas(s);
+  const pend=[];if(on(11))s=synSentence(s,pend);
+  const res=cap(s)+end;
+  if(on(9)){const u=unmask(res,st).toLowerCase();if(facts(unmask(s0,st)).some(x=>!u.includes(x.toLowerCase()))){hit('Kalimat dipulihkan');return s0}}
+  pend.forEach(p=>{swaps.push(p);hit('Sinonim');touched.add(p[0]);touched.add(p[1])});
+  return res});
+ ss=ss.filter((s,i)=>i===0||s.toLowerCase()!==ss[i-1].toLowerCase());
+ if(on(10))ss=human(ss);
+ let r=ss.join(' ');
+ if(on(4))r=synRepeat(r,lv,touched);
+ r=r.replace(/\b(\w+) \1\b/gi,'$1').replace(/\s+/g,' ').replace(/\s+([.,;:!?])/g,'$1').replace(/,\s*,/g,',');
+ r=r.replace(/(^|[.!?]\s+)([a-z])/g,(_,a,b)=>a+b.toUpperCase());
+ const own=new Set((p.match(/(?:^|[.!?]\s+)[a-z]\w*/g)||[]).map(x=>x.replace(/^[.!?]\s+/,'')));
+ return unmask(r,st).replace(/(^|[.!?]\s+)([a-z]\w*)/g,(m,a,b)=>own.has(b)?m:a+cap(b))}
+function ruleMode(txt){
+ const lv=+$('#lvl').value;step=[3,2,1][lv];log={};cnt={};rot={n:0,w:{}};swaps=[];prep();sstep=$('#sden').value==='auto'?step:+$('#sden').value;
+ return txt.split(/\n+/).map(p=>p.trim()?para(p.trim(),lv):'').join('\n\n').trim()}
+
+/* ---------- mode AI ---------- */
+async function aiMode(txt){
+ const sm=window.claude&&claude.use?await claude.use('sample'):null;
+ if(!sm)throw new Error('Mode AI tidak tersedia di tampilan ini. Gunakan Mode Aturan.');
+ const lv=['Quality: edit ringan','Balanced: tulis ulang sedang','Max: tulis ulang menyeluruh'][+$('#lvl').value];
+ const rs=RULES.filter(r=>on(r[0])).map(r=>r[0]+'. '+(r[0]===2&&VTXT[VDIR()]?VTXT[VDIR()]:r[0]===11?r[2]+' '+SDEN[$('#sden').value]:r[2])).join('\n');
+ const pl=readList($('#uprot').value),ud=Object.entries(parseDict($('#udict').value)).slice(0,60).map(([k,v])=>k+' → '+v.join(' / '));
+ const extra=(pl.length?'\nIstilah ini JANGAN diubah sama sekali: '+pl.join('; ')+'.':'')+(on(11)&&ud.length?'\nSinonim pilihan pengguna (utamakan): '+ud.join('; ')+'.':'');
+ const prompt='Kamu editor Bahasa Indonesia. Parafrase teks di bawah dengan aturan berikut, makna dan fakta harus tetap sama.\n\nATURAN:\n'+rs+'\n\nTambahan: hasil harus tetap nyambung dan mengalir. Pertahankan nama, angka, istilah teknis, kutipan, dan sitasi persis. Jangan menambah klaim baru. Jangan menyebut aturan. Jaga kualitas makalah: ejaan baku (EYD), kalimat efektif, dan paragraf yang padu.'+extra+'\nIntensitas: '+lv+'\nTingkat bahasa: '+$('#wl').value+'\nNada: '+$('#tone').value+'\n\nKeluarkan HANYA teks hasil parafrase, pertahankan jumlah paragraf.\n\nTEKS:\n'+txt;
+ const r=await sm(prompt,{cache:false,onText:({text})=>{$('#out').value=text;wc()}});
+ let out=r.text.trim();
+ if(on(9)){const miss=audit(txt,out).fm;
+  if(miss.length){$('#st').textContent='Memulihkan '+miss.length+' data yang hilang...';
+   const fix='Kamu editor Bahasa Indonesia. Hasil parafrase di bawah kehilangan data dari teks asli. Masukkan kembali SEMUA data berikut secara alami ke kalimat yang tepat, persis seperti tertulis, tanpa mengubah bagian lain dan tanpa menambah klaim baru:\n- '+miss.join('\n- ')+'\n\nTEKS ASLI:\n'+txt+'\n\nHASIL PARAFRASE:\n'+out+'\n\nKeluarkan HANYA hasil parafrase yang sudah diperbaiki, pertahankan jumlah paragraf.';
+   const r2=await sm(fix,{cache:false,onText:({text})=>{$('#out').value=text;wc()}});out=r2.text.trim()}}
+ return out}
+
+/* ---------- UI ---------- */
+let mode='rule';
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b))});
+const words=t=>(t.trim().match(/\S+/g)||[]).length;
+function wc(){$('#c1').textContent=words($('#in').value)+' kata';$('#c2').textContent=words($('#out').value)+' kata'}
+$('#in').oninput=wc;
+function showSwaps(){
+ const g=$('#swaps');g.textContent='';if(!swaps.length)return;
+ const m={};swaps.forEach(([a,b])=>{const k=a+' → '+b;m[k]=(m[k]||0)+1});
+ const e=Object.entries(m),add=(t,c)=>{const x=document.createElement('span');x.className=c;x.textContent=t;g.append(x)};
+ add('Kata yang diganti ('+swaps.length+'):','note');g.lastChild.style.margin='0';
+ e.slice(0,40).forEach(([k,v])=>add(v>1?k+' ×'+v:k,'chip'));
+ if(e.length>40)add('+'+(e.length-40)+' pasangan lain','chip')}
+/* pengaturan sinonim: disimpan di browser bila diizinkan */
+const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+function dinfo(){const u=parseDict($('#udict').value);$('#dinfo').textContent='Kamus aktif: '+Object.keys(Object.assign({},SYN_BASE,u)).length+' kata, '+Object.keys(u).length+' di antaranya dari kamus tambahan.'}
+['udict','uprot'].forEach(id=>{const e=$('#'+id);e.value=LS.get('ph.'+id);e.oninput=()=>{LS.set('ph.'+id,e.value);dinfo()}});
+if($('#udict').value||$('#uprot').value)$('#syncfg').open=true;
+dinfo();
+$('#go').onclick=async()=>{
+ const t=$('#in').value.trim();if(!t){$('#st').textContent='Isi teks dulu.';return}
+ $('#go').disabled=true;$('#st').textContent=mode=='ai'?'Claude sedang menulis ulang...':'';$('#log').textContent='';$('#swaps').textContent='';
+ try{
+  if(mode=='ai'){$('#out').value=await aiMode(t)}
+  else{$('#out').value=ruleMode(t);
+   const L=$('#log');Object.entries(log).forEach(([k,v])=>{const c=document.createElement('span');c.className='chip';c.textContent=k+': '+v;L.append(c)});
+   if(!Object.keys(log).length)L.textContent='Tidak ada pola yang cocok. Coba Mode AI atau naikkan intensitas.';showSwaps()}
+  const o=$('#out').value;
+  if(on(9))showAudit(audit(t,o));else{$('#guard').textContent='';$('#guard').hidden=!on(10)}
+  if(on(10))showHuman(t,o);
+  $('#st').textContent='Selesai.'
+ }catch(e){$('#st').textContent=(e&&e.message)||'Gagal memproses.'}
+ $('#go').disabled=false;wc()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#out').value);$('#st').textContent='Tersalin.'}catch(e){$('#out').select();document.execCommand&&document.execCommand('copy');$('#st').textContent='Disalin (atau tekan Ctrl+C).'}};
+$('#cl').onclick=()=>{$('#in').value=$('#out').value='';$('#log').textContent='';$('#swaps').textContent='';$('#st').textContent='';$('#guard').hidden=true;wc()};
+$('#ex').onclick=()=>{$('#in').value='Pemilik usaha melakukan pencatatan transaksi keuangan setiap hari. Berdasarkan hasil penelitian, pencatatan yang rapi memiliki pengaruh terhadap efisiensi pelayanan, ketepatan pencatatan, dan pengurangan kesalahan transaksi. Namun, banyak pelaku usaha belum menggunakan sistem pencatatan yang baik karena kurangnya pengetahuan. Selain itu, sistem pencatatan digital sangat penting untuk meningkatkan kualitas laporan. Dengan demikian, penelitian ini bertujuan untuk mengetahui pengaruh sistem pencatatan terhadap kinerja usaha.';wc()};
+wc();
+</script>
+</body>
+</html>
